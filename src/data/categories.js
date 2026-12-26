@@ -37,9 +37,9 @@ export const categories = [
   },
   {
     id: 6,
-    name: 'معجنات',
-    icon: '🥐',
-    slug: 'pastries',
-    description: 'معجنات ومخبوزات متنوعة'
+    name: 'مشروبات',
+    icon: '🥤',
+    slug: 'drinks',
+    description: 'مشروبات ساخنة وباردة'
   }
 ]

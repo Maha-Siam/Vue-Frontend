@@ -157,6 +157,10 @@ const hasSearchContext = computed(
 
     </div>
 
+    <div v-else-if="recipeStore.isLoading" class="not-found">
+      <h2>جاري تحميل الوصفة...</h2>
+    </div>
+
     <div v-else class="not-found">
       <span>🍽️</span>
       <h2>عذرًا، لم نجد هذه الوصفة</h2>

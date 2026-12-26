@@ -42,6 +42,8 @@ watch(() => ingredientStore.ingredients, refreshResults, { deep: true });
 
 watch(() => route.query.category, refreshResults);
 
+watch(() => recipeStore.recipes, refreshResults);
+
 refreshResults();
 </script>
 
@@ -77,7 +79,10 @@ refreshResults();
         <span class="results-count"> {{ filteredRecipes.length }} وصفة </span>
       </div>
 
-      <div v-if="filteredRecipes.length" class="results-grid">
+      <p v-if="recipeStore.isLoading">جاري تحميل الوصفات... قد يستغرق أول تحميل دقيقة.</p>
+      <p v-else-if="recipeStore.loadError">{{ recipeStore.loadError }}</p>
+
+      <div v-else-if="filteredRecipes.length" class="results-grid">
         <template v-if="hasIngredients">
           <RecipeMatchCard
             v-for="recipe in filteredRecipes"

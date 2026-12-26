@@ -1,62 +1,36 @@
-import { defineStore } from "pinia";
-import { ref } from "vue";
+import { defineStore } from 'pinia'
+import { ref } from 'vue'
 
-import { watch } from "vue";
+import api from '../services/api'
 
-import { loadStoredState, saveStoredState } from "../utils/storage";
+export const useSuggestionStore = defineStore('suggestions', () => {
+  const suggestions = ref([])
 
-export const useSuggestionStore = defineStore("suggestions", () => {
-  const suggestions = ref(loadStoredState("tabkha_suggestions", []));
+  // للمشرف فقط
+  const fetchSuggestions = async () => {
+    const { data } = await api.get('/admin/suggestions')
+    suggestions.value = data
+  }
 
-  watch(
-    suggestions,
-    (value) => {
-      saveStoredState("tabkha_suggestions", value);
-    },
-    { deep: true },
-  );
+  const addSuggestion = async (suggestion) => {
+    await api.post('/suggestions', suggestion)
+  }
 
-  const addSuggestion = (suggestion) => {
-    const newSuggestion = {
-      id: Date.now(),
+  const approveSuggestion = async (id) => {
+    await api.patch(`/admin/suggestions/${id}/approve`)
+    await fetchSuggestions()
+  }
 
-      ...suggestion,
-
-      status: "pending",
-
-      createdAt: new Date().toISOString(),
-    };
-
-    suggestions.value.unshift(newSuggestion);
-
-    return newSuggestion;
-  };
-
-  const approveSuggestion = (id) => {
-    const suggestion = suggestions.value.find((item) => item.id === id);
-
-    if (suggestion) {
-      suggestion.status = "approved";
-    }
-  };
-
-  const rejectSuggestion = (id) => {
-    const suggestion = suggestions.value.find((item) => item.id === id);
-
-    if (suggestion) {
-      suggestion.status = "rejected";
-    }
-  };
-
-  const deleteSuggestion = (id) => {
-    suggestions.value = suggestions.value.filter((item) => item.id !== id);
-  };
+  const rejectSuggestion = async (id) => {
+    await api.patch(`/admin/suggestions/${id}/reject`)
+    await fetchSuggestions()
+  }
 
   return {
     suggestions,
+    fetchSuggestions,
     addSuggestion,
     approveSuggestion,
-    rejectSuggestion,
-    deleteSuggestion,
-  };
-});
+    rejectSuggestion
+  }
+})

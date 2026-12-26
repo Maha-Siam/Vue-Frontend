@@ -5,7 +5,9 @@ import IngredientInput from '../components/home/IngredientInput.vue'
 import CategorySection from '../components/home/CategorySection.vue'
 import RecipeGrid from '../components/recipe/RecipeGrid.vue'
 
-import { featuredRecipes } from '../data/recipes'
+import { useRecipeStore } from '../stores/recipeStore'
+
+const recipeStore = useRecipeStore()
 </script>
 
 <template>
@@ -41,7 +43,9 @@ import { featuredRecipes } from '../data/recipes'
 
         </div>
 
-        <RecipeGrid :recipes="featuredRecipes" />
+        <p v-if="recipeStore.isLoading">جاري تحميل الوصفات... قد يستغرق أول تحميل دقيقة.</p>
+        <p v-else-if="recipeStore.loadError">{{ recipeStore.loadError }}</p>
+        <RecipeGrid :recipes="recipeStore.featuredRecipes" />
 
       </div>
 

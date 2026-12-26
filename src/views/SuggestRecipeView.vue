@@ -8,11 +8,13 @@ import AppInput from '../components/common/AppInput.vue'
 import AppButton from '../components/common/AppButton.vue'
 
 import { categories } from '../data/categories'
+import { errorMessage as apiError } from '../services/errors'
 
 const suggestionStore = useSuggestionStore()
 
 const success = ref(false)
 const errorMessage = ref('')
+const sending = ref(false)
 
 const form = reactive({
   authorName: '',
@@ -47,7 +49,9 @@ const resetForm = () => {
   form.instructions = ''
 }
 
-const submitSuggestion = () => {
+const submitSuggestion = async () => {
+  if (sending.value) return
+
 
   errorMessage.value = ''
   success.value = false
@@ -67,7 +71,10 @@ const submitSuggestion = () => {
     return
   }
 
-  suggestionStore.addSuggestion({
+  sending.value = true
+
+  try {
+    await suggestionStore.addSuggestion({
     authorName: form.authorName.trim(),
     recipeName: form.recipeName.trim(),
     country: form.country.trim(),
@@ -80,7 +87,13 @@ const submitSuggestion = () => {
       .split('\n')
       .map(item => item.trim())
       .filter(Boolean)
-  })
+    })
+  } catch (error) {
+    errorMessage.value = apiError(error)
+    return
+  } finally {
+    sending.value = false
+  }
 
   resetForm()
 

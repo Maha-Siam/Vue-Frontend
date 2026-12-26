@@ -1,6 +1,6 @@
 
 <script setup>
-import { computed, nextTick, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 
 import { useRecipeStore } from '../stores/recipeStore'
 import { useSuggestionStore } from '../stores/suggestionStore'
@@ -10,6 +10,7 @@ import AppButton from '../components/common/AppButton.vue'
 import AppInput from '../components/common/AppInput.vue'
 
 import { categories } from '../data/categories'
+import { errorMessage } from '../services/errors'
 
 const recipeStore = useRecipeStore()
 const suggestionStore = useSuggestionStore()
@@ -28,6 +29,21 @@ onMounted(async () => {
   await authStore.restoreSession()
   checkingSession.value = false
 })
+
+// نحمّل اقتراحات الزوار بعد تسجيل الدخول (أو استعادة الجلسة)
+watch(
+  () => authStore.isAuthenticated,
+  async (loggedIn) => {
+    if (!loggedIn) return
+
+    try {
+      await suggestionStore.fetchSuggestions()
+    } catch (error) {
+      message.value = errorMessage(error)
+    }
+  },
+  { immediate: true }
+)
 
 const submitLogin = async () => {
   await authStore.signIn(loginEmail.value, loginPassword.value)
@@ -135,7 +151,7 @@ const removeInstruction = (index) => {
   }
 }
 
-const saveRecipe = () => {
+const saveRecipe = async () => {
   const validIngredients = form.ingredients.filter(
     item => item.name.trim() && item.quantity.trim()
   )
@@ -176,15 +192,19 @@ const saveRecipe = () => {
     )
   }
 
-  if (editingId.value) {
-    recipeStore.updateRecipe(editingId.value, recipeData)
-    message.value = 'تم تعديل الوصفة بنجاح.'
-  } else {
-    recipeStore.addRecipe(recipeData)
-    message.value = 'تمت إضافة الوصفة بنجاح.'
-  }
+  try {
+    if (editingId.value) {
+      await recipeStore.updateRecipe(editingId.value, recipeData)
+      message.value = 'تم تعديل الوصفة بنجاح.'
+    } else {
+      await recipeStore.addRecipe(recipeData)
+      message.value = 'تمت إضافة الوصفة بنجاح.'
+    }
 
-  resetForm()
+    resetForm()
+  } catch (error) {
+    message.value = errorMessage(error)
+  }
 }
 
 const editRecipe = async (recipe) => {
@@ -205,45 +225,43 @@ const editRecipe = async (recipe) => {
   recipeNameInput.value?.focusAtEnd()
 }
 
-const deleteRecipe = (id) => {
+const deleteRecipe = async (id) => {
   const confirmed = window.confirm(
     'هل أنت متأكد من حذف هذه الوصفة؟'
   )
 
   if (!confirmed) return
 
-  recipeStore.deleteRecipe(id)
+  try {
+    await recipeStore.deleteRecipe(id)
 
-  if (editingId.value === id) {
-    resetForm()
+    if (editingId.value === id) {
+      resetForm()
+    }
+
+    message.value = 'تم حذف الوصفة.'
+  } catch (error) {
+    message.value = errorMessage(error)
   }
-
-  message.value = 'تم حذف الوصفة.'
 }
 
-const approveSuggestion = (suggestion) => {
-  suggestionStore.approveSuggestion(suggestion.id)
-
-  recipeStore.addRecipe({
-    name: suggestion.recipeName,
-    country: suggestion.country || 'غير محدد',
-    category: suggestion.category,
-    categoryName: categories.find(
-      item => item.slug === suggestion.category
-    )?.name || '',
-    image: 'https://images.unsplash.com/photo-1547592180-85f173990554?w=600',
-    preparationTime: 30,
-    servings: 2,
-    ingredients: suggestion.ingredients,
-    instructions: suggestion.instructions
-  })
-
-  message.value = 'تم قبول الاقتراح وإضافة الوصفة إلى المكتبة.'
+const approveSuggestion = async (suggestion) => {
+  try {
+    await suggestionStore.approveSuggestion(suggestion.id)
+    await recipeStore.fetchRecipes()
+    message.value = 'تم قبول الاقتراح وإضافة الوصفة إلى المكتبة.'
+  } catch (error) {
+    message.value = errorMessage(error)
+  }
 }
 
-const rejectSuggestion = (id) => {
-  suggestionStore.rejectSuggestion(id)
-  message.value = 'تم رفض الاقتراح.'
+const rejectSuggestion = async (id) => {
+  try {
+    await suggestionStore.rejectSuggestion(id)
+    message.value = 'تم رفض الاقتراح.'
+  } catch (error) {
+    message.value = errorMessage(error)
+  }
 }
 </script>
 
@@ -335,7 +353,7 @@ const rejectSuggestion = (id) => {
               {{ activeTab === 'overview' ? 'نظرة عامة' : activeTab === 'recipes' ? 'إدارة الوصفات' : 'اقتراحات الزوار' }}
             </h1>
           </div>
-          <span class="topbar-status"><i></i> بيانات محلية</span>
+          <span class="topbar-status"><i></i> متصل بالخادم</span>
         </header>
 
         <div v-if="message" class="admin-message" role="status">
